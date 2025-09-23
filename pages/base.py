@@ -1,6 +1,6 @@
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.common.exceptions import ElementClickInterceptedException
+from selenium.common.exceptions import ElementClickInterceptedException, ElementNotInteractableException
 import allure
 
 
@@ -8,7 +8,7 @@ class BasePage:
     @allure.title('Инициализируем драйвер')
     def __init__(self, driver):
         self.driver = driver
-        self.timeout = 15
+        self.timeout = 20  # Увеличиваем таймаут для стабильности
         self.wait = WebDriverWait(self.driver, self.timeout)
 
     @allure.step('Открываем заданную страницу по URL с ожиданием ее загрузки')
@@ -18,13 +18,24 @@ class BasePage:
 
     @allure.step('Кликаем на элемент')
     def click_on_element(self, locator):
+        # Ждем, пока элемент станет кликабельным
+        elem = self.wait.until(EC.element_to_be_clickable(locator))
+        
+        # Убеждаемся, что элемент видим и кликабелен
+        self.wait.until(EC.visibility_of_element_located(locator))
+        
+        # Скроллим к элементу для гарантии видимости
+        self.scroll_to_element(locator)
+        
+        # Дополнительная задержка для Firefox (убрана по требованию)
+        
+        # Пробуем клик с fallback для различных исключений
         try:
-            elem = self.wait.until(EC.element_to_be_clickable(locator))
             elem.click()
-        except ElementClickInterceptedException:
-            # Если клик перехвачен, используем JavaScript
-            elem = self.driver.find_element(*locator)
-            self.driver.execute_script("arguments[0].click();", elem)
+        except (ElementClickInterceptedException, ElementNotInteractableException):
+            # Если клик перехвачен или элемент не интерактивен, пробуем ActionChains
+            from selenium.webdriver.common.action_chains import ActionChains
+            ActionChains(self.driver).move_to_element(elem).click().perform()
 
     @allure.step('Ищем элемент с ожиданием его появления в DOM страницы')
     def wait_for_element(self, locator, timeout=20):
@@ -75,6 +86,18 @@ class BasePage:
     @allure.step("Получаем имя браузера")
     def get_browser_name(self):
         return self.driver.capabilities["browserName"].lower()
+
+    @allure.step("Находим элементы по локатору")
+    def find_elements(self, locator):
+        return self.driver.find_elements(*locator)
+
+    @allure.step("Находим элемент по локатору")
+    def find_element(self, locator):
+        return self.driver.find_element(*locator)
+
+    @allure.step("Выполняем JavaScript код")
+    def execute_script(self, script, *args):
+        return self.driver.execute_script(script, *args)
 
     def drag_and_drop_element(self, source_element, target_element):
         script = """

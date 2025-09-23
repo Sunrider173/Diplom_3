@@ -51,14 +51,12 @@ class TestMain:
         
         # Получаем начальное значение счетчика (должно быть 2 для булки)
         initial_count = main.ingredient_count_number()
-        print(f"Начальное значение счетчика: {initial_count}")
         
         # Добавляем булку (счетчик должен увеличиться)
         main.add_fluorescent_bun()
         
         # Проверяем, что счетчик увеличился
         new_count = main.ingredient_count_number()
-        print(f"Новое значение счетчика: {new_count}")
         
         assert int(new_count) > int(initial_count), f"Счетчик ингредиента не увеличился: {initial_count} -> {new_count}"
 

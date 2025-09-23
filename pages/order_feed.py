@@ -5,7 +5,6 @@ from locators.order_feed_locators import OrderFeedLocators
 from selenium.common.exceptions import ElementClickInterceptedException
 from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.common.by import By
 
 class OrderFeedPage(BasePage):
@@ -16,12 +15,11 @@ class OrderFeedPage(BasePage):
 
     @allure.step('Нажать на последний созданный заказ')
     def click_on_last_order(self):
-        try:  # Обычный клик
-            self.click_on_element(OrderFeedLocators.LAST_ORDER)
-        except ElementClickInterceptedException:
-            # Если перехвачен, используем JavaScript клик
-            element = self.driver.find_element(*OrderFeedLocators.LAST_ORDER)
-            self.driver.execute_script("arguments[0].click();", element)
+        # Ждем загрузки страницы
+        self.wait_for_page_ready()
+        
+        # Кликаем на последний заказ
+        self.click_on_element(OrderFeedLocators.LAST_ORDER)
 
     @allure.step('Проверить появление всплывающего окна с деталями заказа')
     def wait_for_contents_popup(self):
@@ -32,7 +30,7 @@ class OrderFeedPage(BasePage):
         try:
             order_locator = OrderFeedLocators.by_order_id(order_id)
             # Ждем появления номера заказа в модальном окне
-            return WebDriverWait(self.driver, timeout).until(
+            return self.wait.until(
                 EC.visibility_of_element_located(order_locator)
             )
         except TimeoutException:
@@ -40,7 +38,7 @@ class OrderFeedPage(BasePage):
                 if self.wait_for_contents_popup():  # Проверяем, открыто ли модальное окно с деталями
                     # Пробуем найти номер в модальном окне с другими локаторами, содержащими order_id
                     order_number_xpath = f"//*[contains(text(), '#0{order_id}') or contains(text(), '#{order_id}')]"
-                    return WebDriverWait(self.driver, 5).until(
+                    return self.wait.until(
                         EC.visibility_of_element_located((By.XPATH, order_number_xpath))
                     )
             except Exception as exception:
@@ -60,7 +58,7 @@ class OrderFeedPage(BasePage):
     def get_in_work_order_id_as_text(self, timeout=30):
         try:
             # Ждем появления элемента с увеличенным таймаутом
-            element = WebDriverWait(self.driver, timeout).until(
+            element = self.wait.until(
                 EC.visibility_of_element_located(OrderFeedLocators.IN_WORK)
             )
             return element.text
@@ -69,7 +67,7 @@ class OrderFeedPage(BasePage):
             try:
                 # Пробуем найти элемент с классом orderListReady
                 alternative_locator = (By.XPATH, '//*[contains(@class,"orderListReady")]')
-                element = WebDriverWait(self.driver, 10).until(
+                element = self.wait.until(
                     EC.visibility_of_element_located(alternative_locator)
                 )
                 # Ищем внутри него номер заказа
@@ -80,7 +78,7 @@ class OrderFeedPage(BasePage):
                 try:
                     # Ищем любой элемент, содержащий цифры (номер заказа)
                     number_locator = (By.XPATH, '//li[contains(@class,"digits-default")]')
-                    element = WebDriverWait(self.driver, 5).until(
+                    element = self.wait.until(
                         EC.visibility_of_element_located(number_locator)
                     )
                     return element.text

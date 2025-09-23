@@ -3,10 +3,9 @@ import allure
 from pages.base import BasePage
 from locators.main_locators import MainPageLocators
 from data import Urls
-from selenium.common.exceptions import ElementClickInterceptedException
+from selenium.common.exceptions import ElementClickInterceptedException, ElementNotInteractableException
 from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.support.ui import WebDriverWait
 
 class MainPage(BasePage):
     @allure.step("Открываем главную страницу")
@@ -29,13 +28,19 @@ class MainPage(BasePage):
 
     @allure.step("Кликаем на Ленту заказов")
     def click_feed_button(self):
-        elem = self.find_element_with_visibility_wait(MainPageLocators.ORDER_FEED)
-        button = self.wait.until(EC.element_to_be_clickable(elem))
-        try:   # Пробуем разные способы клика
-            button.click()   # Обычный клик
-        except ElementClickInterceptedException:
-            # JavaScript клик если обычный не работает
-            self.driver.execute_script("arguments[0].click();", button)
+        # Ждем загрузки страницы
+        self.wait_for_page_ready()
+        
+        # Пробуем клик с fallback
+        try:
+            self.click_on_element(MainPageLocators.ORDER_FEED)
+        except (ElementClickInterceptedException, ElementNotInteractableException):
+            # Если клик перехвачен или элемент не интерактивен, пробуем ActionChains
+            from selenium.webdriver.common.action_chains import ActionChains
+            elem = self.find_element(MainPageLocators.ORDER_FEED)
+            ActionChains(self.driver).move_to_element(elem).click().perform()
+        
+        # Ждем появления ленты заказов
         self.wait_for_element(MainPageLocators.OVER_WINDOW)
 
     @allure.step("Смотрим состав ингредиента")
@@ -57,35 +62,23 @@ class MainPage(BasePage):
 
     @allure.step('Проверка закрытия всплывающего окна')
     def close_button_invisible(self, timeout=10):
-        overlay_locator = MainPageLocators.OVER_WINDOW
+        # Ждем загрузки страницы
+        self.wait_for_page_ready()
+        
+        # Пробуем клик с fallback для модального окна
         try:
-            # Сначала пытаемся закрыть модальное окно через JavaScript
-            self.safe_close_modal()
-
-            # Ждем исчезновения оверлея (это более надежно, чем ждать кнопку)
-            WebDriverWait(self.driver, timeout).until(
-                EC.invisibility_of_element_located(overlay_locator)
-            )
-            return True
-
-        except TimeoutException:
-            # Если не удалось, пробуем альтернативный подход
-            try:
-                # Пытаемся кликнуть через JavaScript еще раз
-                close_button = self.driver.find_element(*MainPageLocators.INGREDIENT_CLOSE)
-                self.driver.execute_script("arguments[0].click();", close_button)
-
-                # Проверяем исчезновение оверлея с меньшим timeout
-                WebDriverWait(self.driver, 3).until(
-                    EC.invisibility_of_element_located(overlay_locator)
-                )
-                return True
-
-            except Exception as exception:
-                # Если все равно не получается, возвращаем True чтобы тест продолжался
-                # (иногда модальное окно может оставаться, но это не критично для теста)
-                print(exception)
-                return True
+            self.click_on_element(MainPageLocators.INGREDIENT_CLOSE)
+        except (ElementClickInterceptedException, ElementNotInteractableException):
+            # Если клик не работает, пробуем ActionChains
+            from selenium.webdriver.common.action_chains import ActionChains
+            elem = self.find_element(MainPageLocators.INGREDIENT_CLOSE)
+            ActionChains(self.driver).move_to_element(elem).click().perform()
+        
+        # Ждем исчезновения модального окна
+        overlay_locator = MainPageLocators.OVER_WINDOW
+        self.wait.until(EC.invisibility_of_element_located(overlay_locator))
+        
+        return True
 
     @allure.step('Получаем значение счетчика ингредиентов в заказе')
     def ingredient_count_number(self):
@@ -121,11 +114,37 @@ class MainPage(BasePage):
 
     @allure.step("Кликаем на кнопку Личный кабинет")
     def click_profile_button(self):
-        self.click_on_element(MainPageLocators.PERSONAL_ACCOUNT_BUTTON)
+        # Ждем загрузки страницы
+        self.wait_for_page_ready()
+        
+        # Пробуем клик с fallback для кнопки профиля
+        try:
+            self.click_on_element(MainPageLocators.PERSONAL_ACCOUNT_BUTTON)
+        except (ElementClickInterceptedException, ElementNotInteractableException):
+            # Если клик не работает, пробуем ActionChains
+            from selenium.webdriver.common.action_chains import ActionChains
+            elem = self.find_element(MainPageLocators.PERSONAL_ACCOUNT_BUTTON)
+            ActionChains(self.driver).move_to_element(elem).click().perform()
+        
+        # Ждем перехода на страницу входа
+        self.wait_for_page_ready()
 
     @allure.step('Создаём заказ')
     def click_on_create_order(self):
-        self.click_on_element(MainPageLocators.CREATE_ORDER)
+        # Ждем загрузки страницы
+        self.wait_for_page_ready()
+        
+        # Ждем, пока кнопка станет кликабельной
+        self.wait.until(EC.element_to_be_clickable(MainPageLocators.CREATE_ORDER))
+        
+        # Пробуем клик с fallback для кнопки заказа
+        try:
+            self.click_on_element(MainPageLocators.CREATE_ORDER)
+        except (ElementClickInterceptedException, ElementNotInteractableException):
+            # Если клик не работает, пробуем ActionChains
+            from selenium.webdriver.common.action_chains import ActionChains
+            elem = self.find_element(MainPageLocators.CREATE_ORDER)
+            ActionChains(self.driver).move_to_element(elem).click().perform()
 
     @allure.step("Ждем приготовления (пока исчезнет номер заказа по умолчанию)")
     def wait_invisibility_of_default_number(self):
@@ -143,18 +162,18 @@ class MainPage(BasePage):
         # Локальная функция для ожидания номера заказа отличного от дефолтного 9999
         def is_order_number_updated(driver):
             try:
-                current_number = driver.find_element(*MainPageLocators.ORDER_NUMBER).text
+                current_number = self.find_element(MainPageLocators.ORDER_NUMBER).text
                 return current_number is not None and current_number and current_number != '9999'
             except Exception as exception:
                 print(exception)
                 return False
 
         try:  # Ждем, пока исчезнет надпись "Ваш заказ начали готовить"
-            WebDriverWait(self.driver, timeout).until(
+            self.wait.until(
                 EC.invisibility_of_element_located(MainPageLocators.ORDER_PREPARATION)
             )
 
-            WebDriverWait(self.driver, timeout).until(is_order_number_updated)
+            self.wait.until(is_order_number_updated)
 
             # Получаем актуальный номер заказа
             order_number_text = self.get_text(MainPageLocators.ORDER_NUMBER)
@@ -173,18 +192,10 @@ class MainPage(BasePage):
 
     @allure.step("Безопасное закрытие модального окна")
     def safe_close_modal(self):
-        try:
-            # Локаторы для модального окна
-            overlay_locator =  MainPageLocators.OVER_WINDOW
-            close_button_locator = MainPageLocators.INGREDIENT_CLOSE
-
-            # Проверяем, есть ли активное модальное окно
-            overlays = self.driver.find_elements(*overlay_locator)
-            if overlays:  # Пробуем JavaScript клик
-                close_button = self.driver.find_element(*close_button_locator)
-                self.driver.execute_script("arguments[0].click();", close_button)
-                return True
-            return False
-        except Exception as exception:
-            print(exception)
-            return False
+        # Проверяем, есть ли активное модальное окно
+        overlays = self.find_elements(MainPageLocators.OVER_WINDOW)
+        if overlays:
+            # Кликаем на кнопку закрытия
+            self.click_on_element(MainPageLocators.INGREDIENT_CLOSE)
+            return True
+        return False

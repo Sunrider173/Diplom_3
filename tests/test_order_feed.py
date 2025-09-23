@@ -4,7 +4,6 @@ from pages.main import MainPage
 from pages.order_feed import OrderFeedPage
 from helpers import create_order_return_text_id
 from helpers import create_order_fast
-import time
 
 @allure.suite("Раздел «Лента заказов»")
 class TestOrderFeed:
@@ -40,8 +39,8 @@ class TestOrderFeed:
         # Создаем заказ
         create_order_fast(main)
 
-        # Ждем обновления счетчика (даем время на обновление данных)
-        time.sleep(3)
+        # Ждем обновления счетчика
+        main.wait_for_page_ready()
 
         main.click_feed_button()
         feed = OrderFeedPage(driver)
@@ -68,8 +67,8 @@ class TestOrderFeed:
         # Создаем заказ
         create_order_fast(main)
 
-        # Ждем обновления счетчика (даем время на обновление данных)
-        time.sleep(3)
+        # Ждем обновления счетчика
+        main.wait_for_page_ready()
 
         main.click_feed_button()
         feed = OrderFeedPage(driver)
@@ -101,7 +100,7 @@ class TestOrderFeed:
 
         # Дополнительное ожидание для обновления данных после создания заказа
         print("Ожидаем обновления данных в ленте заказов...")
-        time.sleep(5)
+        feed.wait_for_page_ready()
 
         # Получаем номер заказа в работе с увеличенным таймаутом
         order_in_work = feed.get_in_work_order_id_as_text(timeout=30)
