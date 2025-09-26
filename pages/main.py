@@ -1,5 +1,4 @@
 import allure
-
 from pages.base import BasePage
 from locators.main_locators import MainPageLocators
 from data import Urls
@@ -36,9 +35,8 @@ class MainPage(BasePage):
             self.click_on_element(MainPageLocators.ORDER_FEED)
         except (ElementClickInterceptedException, ElementNotInteractableException):
             # Если клик перехвачен или элемент не интерактивен, пробуем ActionChains
-            from selenium.webdriver.common.action_chains import ActionChains
             elem = self.find_element(MainPageLocators.ORDER_FEED)
-            ActionChains(self.driver).move_to_element(elem).click().perform()
+            self.click_with_action_chains(elem)
         
         # Ждем появления ленты заказов
         self.wait_for_element(MainPageLocators.OVER_WINDOW)
@@ -70,13 +68,11 @@ class MainPage(BasePage):
             self.click_on_element(MainPageLocators.INGREDIENT_CLOSE)
         except (ElementClickInterceptedException, ElementNotInteractableException):
             # Если клик не работает, пробуем ActionChains
-            from selenium.webdriver.common.action_chains import ActionChains
             elem = self.find_element(MainPageLocators.INGREDIENT_CLOSE)
-            ActionChains(self.driver).move_to_element(elem).click().perform()
+            self.click_with_action_chains(elem)
         
         # Ждем исчезновения модального окна
-        overlay_locator = MainPageLocators.OVER_WINDOW
-        self.wait.until(EC.invisibility_of_element_located(overlay_locator))
+        self.wait_invisibility(MainPageLocators.OVER_WINDOW)
         
         return True
 
@@ -122,9 +118,8 @@ class MainPage(BasePage):
             self.click_on_element(MainPageLocators.PERSONAL_ACCOUNT_BUTTON)
         except (ElementClickInterceptedException, ElementNotInteractableException):
             # Если клик не работает, пробуем ActionChains
-            from selenium.webdriver.common.action_chains import ActionChains
             elem = self.find_element(MainPageLocators.PERSONAL_ACCOUNT_BUTTON)
-            ActionChains(self.driver).move_to_element(elem).click().perform()
+            self.click_with_action_chains(elem)
         
         # Ждем перехода на страницу входа
         self.wait_for_page_ready()
@@ -135,16 +130,15 @@ class MainPage(BasePage):
         self.wait_for_page_ready()
         
         # Ждем, пока кнопка станет кликабельной
-        self.wait.until(EC.element_to_be_clickable(MainPageLocators.CREATE_ORDER))
+        self.wait_for_element(MainPageLocators.CREATE_ORDER)
         
         # Пробуем клик с fallback для кнопки заказа
         try:
             self.click_on_element(MainPageLocators.CREATE_ORDER)
         except (ElementClickInterceptedException, ElementNotInteractableException):
             # Если клик не работает, пробуем ActionChains
-            from selenium.webdriver.common.action_chains import ActionChains
             elem = self.find_element(MainPageLocators.CREATE_ORDER)
-            ActionChains(self.driver).move_to_element(elem).click().perform()
+            self.click_with_action_chains(elem)
 
     @allure.step("Ждем приготовления (пока исчезнет номер заказа по умолчанию)")
     def wait_invisibility_of_default_number(self):
@@ -169,11 +163,9 @@ class MainPage(BasePage):
                 return False
 
         try:  # Ждем, пока исчезнет надпись "Ваш заказ начали готовить"
-            self.wait.until(
-                EC.invisibility_of_element_located(MainPageLocators.ORDER_PREPARATION)
-            )
+            self.wait_invisibility(MainPageLocators.ORDER_PREPARATION)
 
-            self.wait.until(is_order_number_updated)
+            self.wait_until_custom_condition(is_order_number_updated)
 
             # Получаем актуальный номер заказа
             order_number_text = self.get_text(MainPageLocators.ORDER_NUMBER)
@@ -199,3 +191,13 @@ class MainPage(BasePage):
             self.click_on_element(MainPageLocators.INGREDIENT_CLOSE)
             return True
         return False
+
+
+    @allure.step("Кликаем на ингредиент по имени")
+    def click_ingredient_by_name(self, ingredient_name):
+        ingredient_locator = MainPageLocators.by_ingredient_name(ingredient_name)
+        self.click_on_element(ingredient_locator)
+
+    @allure.step("Проверяем, что находимся на странице профиля")
+    def is_on_profile_page(self):
+        return self.get_page_url().endswith('account/profile')

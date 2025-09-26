@@ -1,7 +1,9 @@
+import allure
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import ElementClickInterceptedException, ElementNotInteractableException
-import allure
+from selenium.webdriver.common.action_chains import ActionChains
+from selenium.webdriver.common.by import By
 
 
 class BasePage:
@@ -27,14 +29,11 @@ class BasePage:
         # Скроллим к элементу для гарантии видимости
         self.scroll_to_element(locator)
         
-        # Дополнительная задержка для Firefox (убрана по требованию)
-        
         # Пробуем клик с fallback для различных исключений
         try:
             elem.click()
         except (ElementClickInterceptedException, ElementNotInteractableException):
             # Если клик перехвачен или элемент не интерактивен, пробуем ActionChains
-            from selenium.webdriver.common.action_chains import ActionChains
             ActionChains(self.driver).move_to_element(elem).click().perform()
 
     @allure.step('Ищем элемент с ожиданием его появления в DOM страницы')
@@ -126,3 +125,23 @@ class BasePage:
             simulateHTML5DragAndDrop(arguments[0], arguments[1]);
             """
         self.driver.execute_script(script, source_element, target_element)
+
+    @allure.step('Клик через ActionChains')
+    def click_with_action_chains(self, element):
+        ActionChains(self.driver).move_to_element(element).click().perform()
+
+    @allure.step('Ожидание с пользовательской функцией')
+    def wait_until_custom_condition(self, condition_function, timeout=None):
+        if timeout is None:
+            timeout = self.timeout
+        return self.wait.until(condition_function)
+
+    @allure.step('Найти элемент по XPath')
+    def find_element_by_xpath(self, xpath, timeout=None):
+        """Найти элемент по XPath с ожиданием видимости"""
+        return self.find_element_with_visibility_wait((By.XPATH, xpath), timeout)
+
+    @allure.step('Найти элемент внутри другого элемента по XPath')
+    def find_element_inside_by_xpath(self, parent_element, xpath):
+        """Найти элемент внутри другого элемента по XPath"""
+        return parent_element.find_element(By.XPATH, xpath)

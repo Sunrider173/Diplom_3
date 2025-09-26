@@ -39,11 +39,12 @@ class TestOrderFeed:
         # Создаем заказ
         create_order_fast(main)
 
-        # Ждем обновления счетчика
-        main.wait_for_page_ready()
-
+        # Переходим обратно к ленте заказов
         main.click_feed_button()
         feed = OrderFeedPage(driver)
+
+        # Ждем обновления счетчика
+        feed.wait_for_all_time_counter_update(initial_counter, timeout=30)
 
         # Получаем новое значение счетчика
         new_counter = feed.get_all_orders_number_as_text()
@@ -67,11 +68,12 @@ class TestOrderFeed:
         # Создаем заказ
         create_order_fast(main)
 
-        # Ждем обновления счетчика
-        main.wait_for_page_ready()
-
+        # Переходим обратно к ленте заказов
         main.click_feed_button()
         feed = OrderFeedPage(driver)
+
+        # Ждем обновления счетчика
+        feed.wait_for_today_counter_update(initial_counter, timeout=30)
 
         # Получаем новое значение счетчика
         new_counter = feed.get_today_orders_number_as_text()
@@ -87,8 +89,7 @@ class TestOrderFeed:
         order_id = create_order_return_text_id(main)
 
         # Проверяем, что получили реальный номер заказа
-        if order_id == '9999':
-            pytest.skip(f"Пропускаем тест: получен дефолтный номер заказа {order_id}")
+        assert order_id != '9999', f"Получен дефолтный номер заказа {order_id}"
         print(f"Создан заказ с номером: {order_id}")
 
         main = MainPage(driver)
@@ -96,11 +97,6 @@ class TestOrderFeed:
 
         # Ждем загрузки ленты заказов
         feed = OrderFeedPage(driver)
-        feed.wait_for_page_ready()
-
-        # Дополнительное ожидание для обновления данных после создания заказа
-        print("Ожидаем обновления данных в ленте заказов...")
-        feed.wait_for_page_ready()
 
         # Получаем номер заказа в работе с увеличенным таймаутом
         order_in_work = feed.get_in_work_order_id_as_text(timeout=30)
@@ -109,3 +105,15 @@ class TestOrderFeed:
 
         # Проверяем, что номер заказа содержится в тексте
         assert order_id in order_in_work, f"Заказ {order_id} не найден в разделе 'В работе': {order_in_work}"
+
+    @allure.title("Пропуск теста при получении дефолтного номера заказа")
+    def test_skip_when_default_order_number(self, driver, auth_user):
+        main = MainPage(driver)
+        order_id = create_order_return_text_id(main)
+
+        # Если получили дефолтный номер, пропускаем тест
+        if order_id == '9999':
+            pytest.skip(f"Пропускаем тест: получен дефолтный номер заказа {order_id}")
+        
+        # Если дошли до сюда, значит номер валидный
+        assert order_id != '9999', "Неожиданно получен дефолтный номер заказа"

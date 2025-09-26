@@ -1,8 +1,8 @@
 import pytest
-from locators.main_locators import MainPageLocators
-from data import TestData
 import allure
+from data import TestData
 from pages.main import MainPage
+from pages.order_feed import OrderFeedPage
 from helpers import create_order_return_text_id
 
 
@@ -13,7 +13,6 @@ class TestMain:
     def test_open_main_page_constructor_button(self, driver):
         main = MainPage(driver)
         main.open()
-        main.wait_for_page_ready()
         main.click_constructor_button()
         assert main.ingredient_found()
 
@@ -22,15 +21,17 @@ class TestMain:
         main = MainPage(driver)
         main.open()
         main.click_feed_button()
-        assert main.find_element_with_visibility_wait(MainPageLocators.ORDER_LIST_READY)
+        
+        # Переключаемся на страницу ленты заказов
+        feed = OrderFeedPage(driver)
+        assert feed.check_ready_orders_present()
 
     @allure.title("При клике на ингредиент появляется всплывающее окно с деталями")
     @pytest.mark.parametrize("ingredients", TestData.INGREDIENTS)
     def test_click_one_ingredient(self, driver, ingredients):
         main = MainPage(driver)
         main.open()
-        ingredient_locator = MainPageLocators.by_ingredient_name(ingredients)
-        main.click_on_element(ingredient_locator)
+        main.click_ingredient_by_name(ingredients)
         assert main.ingredient_details_found()
 
     @allure.title("Всплывающее окно закрывается кликом по крестику")
@@ -38,8 +39,7 @@ class TestMain:
     def test_click_one_ingredient_and_close(self, driver, ingredients):
         main = MainPage(driver)
         main.open()
-        ingredient_locator = MainPageLocators.by_ingredient_name(ingredients)
-        main.click_on_element(ingredient_locator)
+        main.click_ingredient_by_name(ingredients)
         main.click_on_cross()
         assert main.close_button_invisible()
 

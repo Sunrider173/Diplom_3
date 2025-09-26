@@ -16,7 +16,7 @@ class TestResetPassword:
         login = LoginPage(driver)
         login.click_restore_password()
 
-        assert login.get_page_url().endswith('forgot-password')
+        assert login.is_on_forgot_password_page()
 
     @allure.title("Вводим email и кликаем по кнопке «Восстановить»")
     def test_input_email_and_click_reset(self, driver):
@@ -31,7 +31,7 @@ class TestResetPassword:
         reset.input_email()
         reset.click_restore_button()
 
-        assert reset.get_page_url().endswith('reset-password')
+        assert reset.is_on_reset_password_page()
 
     @allure.title("Кликаем по кнопке показать/скрыть пароль и поле становится активным")
     def test_active_password_field(self, driver):

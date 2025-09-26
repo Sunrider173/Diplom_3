@@ -29,3 +29,11 @@ class ProfilePage(BasePage):
         
         # Ждем загрузки страницы после выхода
         self.wait_for_page_ready()
+
+    @allure.step("Проверяем, что находимся на странице истории заказов")
+    def is_on_order_history_page(self):
+        return self.get_page_url().endswith('order-history')
+
+    @allure.step("Проверяем, что находимся на странице входа")
+    def is_on_login_page(self):
+        return self.get_page_url().endswith('login')

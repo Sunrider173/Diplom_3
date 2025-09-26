@@ -1,7 +1,7 @@
 import allure
+import fakers
 from pages.base import BasePage
 from locators.reset_password_locators import ResetPasswordLocators
-import fakers
 
 
 class ResetPasswordPage(BasePage):
@@ -22,3 +22,7 @@ class ResetPasswordPage(BasePage):
     @allure.step('Проверяем активность поля Пароль')
     def check_active_field(self):
         return self.find_element_with_visibility_wait(ResetPasswordLocators.SHOW_PASSWORD_BUTTON)
+
+    @allure.step("Проверяем, что находимся на странице сброса пароля")
+    def is_on_reset_password_page(self):
+        return self.get_page_url().endswith('reset-password')

@@ -1,7 +1,7 @@
 import pytest
+import api
 from selenium import webdriver
 from fakers import generate_user_data
-import api
 from pages.main import MainPage
 from pages.login import LoginPage
 

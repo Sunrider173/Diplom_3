@@ -10,7 +10,7 @@ class TestPersonalAccount:
         main = MainPage(driver)
         main.open()
         main.click_profile_button()
-        assert main.get_page_url().endswith('account/profile')
+        assert main.is_on_profile_page()
 
     @allure.title("Переходим в историю заказов по клику на «История заказов»")
     def test_go_the_order_history(self, driver, auth_user):
@@ -20,7 +20,7 @@ class TestPersonalAccount:
 
         profile = ProfilePage(driver)
         profile.click_on_history()
-        assert profile.get_page_url().endswith('order-history')
+        assert profile.is_on_order_history_page()
 
     @allure.title("Выходим из профиля по клику на «Выход»")
     def test_logout(self, driver, auth_user):
@@ -30,4 +30,4 @@ class TestPersonalAccount:
 
         profile = ProfilePage(driver)
         profile.click_on_logout()
-        assert profile.get_page_url().endswith('login')
+        assert profile.is_on_login_page()

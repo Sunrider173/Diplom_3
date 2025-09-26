@@ -8,6 +8,7 @@ class OrderFeedLocators:
     ORDERS_FOR_ALL_TIME = (By.XPATH, '//p[text()="Выполнено за все время:"]/following-sibling::p[contains(@class,"OrderFeed_number")]')
     ORDERS_FOR_TODAY = (By.XPATH, '//p[text()="Выполнено за сегодня:"]/following-sibling::p[contains(@class,"OrderFeed_number")]')
     IN_WORK = (By.XPATH, '//*[contains(@class,"orderListReady")]//li[contains(@class,"digits-default")]')
+    ORDER_LIST_READY = (By.CLASS_NAME, 'OrderFeed_orderList__cBvyi')
 
     @staticmethod
     def by_order_id(order_id):
